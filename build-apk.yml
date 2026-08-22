@@ -3,38 +3,17 @@ name: Build APK
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch: {}
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Unzip project
-        run: |
-          unzip -o ConfirmSignal.zip -d extracted
-          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle | head -n1)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-
-      - name: Fix root build.gradle repositories
-        run: |
-          cat > "$PROJECT_DIR/build.gradle" << 'EOF'
-          buildscript {
-              ext.kotlin_version = "1.9.22"
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath "com.android.tools.build:gradle:8.2.2"
-                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-              }
-          }
-          task clean(type: Delete) {
-              delete rootProject.buildDir
-          }
-          EOF
+        run: unzip -o ConfirmSignalApp.zip
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -42,18 +21,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up modern Gradle
-        uses: gradle/actions/setup-gradle@v3
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.5
+          gradle-version: 8.7
 
       - name: Build debug APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle assembleDebug --no-daemon
+        working-directory: ConfirmSignalApp
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: confirm-signal-debug-apk
-          path: "**/app-debug.apk"
+          path: ConfirmSignalApp/app/build/outputs/apk/debug/app-debug.apk
